@@ -114,17 +114,29 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const dati = await res.json();
         const files = Array.isArray(dati.files) ? dati.files : [];
-        const nomiDisponibili = new Set(files.map(function (f) { return f.name || ""; }));
+        const mappaWebp = new Map();
+        for (const f of files) {
+          const n = f.name || "";
+          if (/\.webp$/i.test(n)) {
+            const soloNome = n.split("/").pop().toLowerCase().replace(/_thumb\.webp$/i, ".webp");
+            mappaWebp.set(soloNome, n);
+          }
+        }
         const imgs = files.filter(function (f) {
           const n = f.name || "";
-          return IMAGE_EXT.test(n) && !n.endsWith("__ia_thumb.jpg") && !n.endsWith("_thumb.jpg") && (!f.source || f.source === "original");
+          const low = n.toLowerCase();
+          const inThumbs = low.startsWith("thumbs/") || low.includes("/thumbs/");
+          return IMAGE_EXT.test(n) && !low.endsWith(".webp") && !inThumbs && !low.endsWith("__ia_thumb.jpg") && !low.endsWith("_thumb.jpg") && (!f.source || f.source === "original");
         });
-        stato.textContent = imgs.length ? imgs.length + " immagini" : "Nessuna immagine trovata per " + id;
+        const esempioOrig = imgs.length ? imgs[0].name : "nessuno";
+        const esempioWebp = mappaWebp.size ? Array.from(mappaWebp.values())[0] : "nessuno";
+        stato.textContent = imgs.length + " immagini | webp: " + mappaWebp.size + " | es. orig: " + esempioOrig + " | es. webp: " + esempioWebp;
         for (const f of imgs) {
           const orig = FILE_URL + encodeURIComponent(id) + "/" + codifica(f.name);
-          const nomeThumb = f.name.replace(/\.[^.]+$/, "_thumb.jpg");
-          const thumb = nomiDisponibili.has(nomeThumb)
-            ? FILE_URL + encodeURIComponent(id) + "/" + codifica(nomeThumb)
+          const chiaveWebp = f.name.split("/").pop().replace(/\.[^.]+$/, ".webp").toLowerCase();
+          const nomeThumbReale = mappaWebp.get(chiaveWebp);
+          const thumb = nomeThumbReale
+            ? FILE_URL + encodeURIComponent(id) + "/" + codifica(nomeThumbReale)
             : orig;
           const a = document.createElement("a");
           a.href = orig;
@@ -132,7 +144,7 @@
           a.rel = "noopener";
           const img = document.createElement("img");
           img.src = thumb;
-          img.alt = f.name;
+          img.alt = "";
           img.loading = "lazy";
           img.decoding = "async";
           a.appendChild(img);
