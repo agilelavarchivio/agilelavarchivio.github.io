@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archivio dei Lavoratori di Agile / ex Eutelia</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 16px; font-family: system-ui, sans-serif; background: #f6f5f1; color: #1f2328; }
+    main { max-width: 900px; margin: 0 auto; }
+    details { background: #fff; border: 1px solid #ddd9cf; border-radius: 8px; margin-top: 8px; }
+    summary { padding: 12px 14px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "▸"; color: #5b626a; transition: transform 0.15s ease; }
+    details[open] > summary { border-bottom: 1px solid #ddd9cf; background: #f0eee8; }
+    details[open] > summary::after { transform: rotate(90deg); }
+    .pad { padding: 8px 12px 12px; }
+    .stato { margin: 6px 0 10px; font-size: 0.9rem; color: #5b626a; }
+    .griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .griglia a { display: block; aspect-ratio: 4 / 3; border: 1px solid #ddd9cf; border-radius: 6px; overflow: hidden; background: #f0eee8; }
+    .griglia img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .scheda { display: inline-block; font-size: 0.9rem; color: #2c5282; text-decoration: none; }
+	h1 { font-family: Futura, "Century Gothic", "Trebuchet MS", sans-serif; font-size: 4.5rem; margin: 0 0 55px; text-align: center;}
+  </style
+
+</head>
+<body>
+  <main>
+    <h1>Archivio fotografico<br>dei Lavoratori di<br>Agile / ex Eutelia</h1>
+    <div id="archivio"></div>
+  </main>
+  <script>
+    const DETAILS_URL = ["https:", "", "archive.org", "details", ""].join("/");
+    const META_URL = ["https:", "", "archive.org", "metadata", ""].join("/");
+    const FILE_URL = ["https:", "", "archive.org", "download", ""].join("/");
+    const IMAGE_EXT = /\.(jpe?g|png|webp|gif)$/i;
+
+    const AUTORI = {
+      angeloCapretti: "Angelo Capretti",
+	  camillaPasini: "Camilla Pasini",
+	  cathiaBruno: "Cathia Bruno",
+	  massimoMartelli: "Massimo Martelli",
+	  maurizioEvangelisti: "Maurizio Evangelisti",
+	  paolaUlla: "Paola Ulla",
+	  stelvioVerdiani: "Stelvio Verdiani"
+    };
+
+    const ARCHIVIO = [
+      {
+        anno: "2009",
+        eventi: [
+          {
+            titolo: "2009-12-24-Torino-Sede",
+            raccolte: [
+              { autore: AUTORI.angeloCapretti, id: "2009-12-24-torino-sede-foto-di-capretti-angelo" },
+              { autore: AUTORI.paolaUlla, id: "2009-12-24-torino-sede-foto-di-paola-ulla" }
+            ]
+          },
+          {
+            titolo: "2005-08-10 Mare",
+            raccolte: [
+              { autore: AUTORI.giuliaRossi, id: "archivio-2005-08-10-mare-giulia-rossi" }
+            ]
+          }
+        ]
+      },
+      {
+        anno: "2010",
+        eventi: [
+          {
+            titolo: "2025-06-14 Compleanno",
+            raccolte: [
+              { autore: AUTORI.giuliaRossi, id: "archivio-2025-06-14-compleanno-giulia-rossi" }
+            ]
+          },
+          {
+            titolo: "2025-08-10 Mare",
+            raccolte: [
+              { autore: AUTORI.giuliaRossi, id: "archivio-2025-08-10-mare-giulia-rossi" },
+              { autore: AUTORI.marcoBianchi, id: "archivio-2025-08-10-mare-marco-bianchi" }
+            ]
+          }
+        ]
+      },
+      {
+        anno: "2011...",
+        eventi: [
+          {
+            titolo: "2011-01-28-Torino-Sciopero generale metalmeccanici",
+            raccolte: [
+              { autore: AUTORI.angeloCapretti, id: "2011-01-28-Torino-Sciopero-generale-metalmeccanici-angelo-capretti" }
+            ]
+          },
+          {
+            titolo: "2025-08-10 Mare",
+            raccolte: [
+              { autore: AUTORI.giuliaRossi, id: "archivio-2025-08-10-mare-giulia-rossi" },
+              { autore: AUTORI.marcoBianchi, id: "archivio-2025-08-10-mare-marco-bianchi" }
+            ]
+          }
+        ]
+      }
+    ];
+
+    function codifica(nome) {
+      return nome.split("/").map(encodeURIComponent).join("/");
+    }
+
+    async function carica(id, stato, griglia) {
+      if (griglia.dataset.ok) return;
+      griglia.dataset.ok = "1";
+      stato.textContent = "Caricamento...";
+      try {
+        const res = await fetch(META_URL + encodeURIComponent(id));
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const dati = await res.json();
+        const files = Array.isArray(dati.files) ? dati.files : [];
+        const imgs = files.filter(function (f) {
+          const n = f.name || "";
+          return IMAGE_EXT.test(n) && !n.endsWith("__ia_thumb.jpg") && (!f.source || f.source === "original");
+        });
+        stato.textContent = imgs.length ? imgs.length + " immagini" : "Nessuna immagine trovata per " + id;
+        for (const f of imgs) {
+          const orig = FILE_URL + encodeURIComponent(id) + "/" + codifica(f.name);
+          const thumb = FILE_URL + encodeURIComponent(id) + "/" + codifica(f.name.replace(/\.[^.]+$/, "_thumb.jpg"));
+          const a = document.createElement("a");
+          a.href = orig;
+          a.target = "_blank";
+          a.rel = "noopener";
+          const img = document.createElement("img");
+          img.src = thumb;
+          img.alt = f.name;
+          img.loading = "lazy";
+          img.onerror = function () {
+            if (img.dataset.done) return;
+            img.dataset.done = "1";
+            img.src = orig;
+          };
+          a.appendChild(img);
+          griglia.appendChild(a);
+        }
+      } catch (e) {
+        delete griglia.dataset.ok;
+        stato.textContent = "Errore: " + e.message;
+      }
+    }
+
+    function creaRaccolta(titolo, id) {
+      const d = document.createElement("details");
+      const s = document.createElement("summary");
+      s.textContent = titolo;
+      const pad = document.createElement("div");
+      pad.className = "pad";
+      const a = document.createElement("a");
+      a.className = "scheda";
+      a.href = DETAILS_URL + encodeURIComponent(id);
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Apri scheda completa ↗";
+      const stato = document.createElement("p");
+      stato.className = "stato";
+      const griglia = document.createElement("div");
+      griglia.className = "griglia";
+      pad.append(a, stato, griglia);
+      d.append(s, pad);
+      d.addEventListener("toggle", function () {
+        if (d.open) carica(id, stato, griglia);
+      });
+      return d;
+    }
+
+    const root = document.getElementById("archivio");
+    for (const blocco of ARCHIVIO) {
+      const dAnno = document.createElement("details");
+      const sAnno = document.createElement("summary");
+      sAnno.textContent = blocco.anno;
+      const padAnno = document.createElement("div");
+      padAnno.className = "pad";
+      for (const ev of blocco.eventi) {
+        if (ev.raccolte.length === 1) {
+          const u = ev.raccolte.at(0);
+          padAnno.appendChild(creaRaccolta(ev.titolo + " (aut. " + u.autore + ")", u.id));
+        } else {
+          const dEv = document.createElement("details");
+          const sEv = document.createElement("summary");
+          sEv.textContent = ev.titolo;
+          const padEv = document.createElement("div");
+          padEv.className = "pad";
+          for (const r of ev.raccolte) {
+            padEv.appendChild(creaRaccolta("Foto di " + r.autore, r.id));
+          }
+          dEv.append(sEv, padEv);
+          padAnno.appendChild(dEv);
+        }
+      }
+      dAnno.append(sAnno, padAnno);
+      root.appendChild(dAnno);
+    }
+
+    root.addEventListener("toggle", function (e) {
+      const el = e.target;
+      if (el.tagName !== "DETAILS") return;
+      if (!el.open) {
+        for (const c of el.querySelectorAll("details[open]")) c.open = false;
+        return;
+      }
+      for (const other of el.parentElement.children) {
+        if (other !== el && other.tagName === "DETAILS") other.open = false;
+      }
+    }, true);
+  </script>
+</body>
+</html>
