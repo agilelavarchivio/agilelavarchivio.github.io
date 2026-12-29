@@ -130,7 +130,7 @@
         });
         const esempioOrig = imgs.length ? imgs[0].name : "nessuno";
         const esempioWebp = mappaWebp.size ? Array.from(mappaWebp.values())[0] : "nessuno";
-        stato.textContent = imgs.length + " immagini | webp: " + mappaWebp.size + " | es. orig: " + esempioOrig + " | es. webp: " + esempioWebp;
+        stato.textContent = imgs.length ? imgs.length + " immagini" : "Nessuna immagine trovata per " + id;
         for (const f of imgs) {
           const orig = FILE_URL + encodeURIComponent(id) + "/" + codifica(f.name);
           const chiaveWebp = f.name.split("/").pop().replace(/\.[^.]+$/, ".webp").toLowerCase();
