@@ -20,9 +20,8 @@
     .griglia a { display: block; aspect-ratio: 4 / 3; border: 1px solid #ddd9cf; border-radius: 6px; overflow: hidden; background: #f0eee8; }
     .griglia img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .scheda { display: inline-block; font-size: 0.9rem; color: #2c5282; text-decoration: none; }
-	h1 { font-family: Futura, "Century Gothic", "Trebuchet MS", sans-serif; font-size: 4.5rem; margin: 0 0 55px; text-align: center;}
-  </style
-
+    h1 { font-family: Futura, "Century Gothic", "Trebuchet MS", sans-serif; font-size: 4.5rem; margin: 0 0 55px; text-align: center; }
+  </style>
 </head>
 <body>
   <main>
@@ -37,12 +36,12 @@
 
     const AUTORI = {
       angeloCapretti: "Angelo Capretti",
-	  camillaPasini: "Camilla Pasini",
-	  cathiaBruno: "Cathia Bruno",
-	  massimoMartelli: "Massimo Martelli",
-	  maurizioEvangelisti: "Maurizio Evangelisti",
-	  paolaUlla: "Paola Ulla",
-	  stelvioVerdiani: "Stelvio Verdiani"
+      camillaPasini: "Camilla Pasini",
+      cathiaBruno: "Cathia Bruno",
+      massimoMartelli: "Massimo Martelli",
+      maurizioEvangelisti: "Maurizio Evangelisti",
+      paolaUlla: "Paola Ulla",
+      stelvioVerdiani: "Stelvio Verdiani"
     };
 
     const ARCHIVIO = [
@@ -115,14 +114,18 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const dati = await res.json();
         const files = Array.isArray(dati.files) ? dati.files : [];
+        const nomiDisponibili = new Set(files.map(function (f) { return f.name || ""; }));
         const imgs = files.filter(function (f) {
           const n = f.name || "";
-          return IMAGE_EXT.test(n) && !n.endsWith("__ia_thumb.jpg") && (!f.source || f.source === "original");
+          return IMAGE_EXT.test(n) && !n.endsWith("__ia_thumb.jpg") && !n.endsWith("_thumb.jpg") && (!f.source || f.source === "original");
         });
         stato.textContent = imgs.length ? imgs.length + " immagini" : "Nessuna immagine trovata per " + id;
         for (const f of imgs) {
           const orig = FILE_URL + encodeURIComponent(id) + "/" + codifica(f.name);
-          const thumb = FILE_URL + encodeURIComponent(id) + "/" + codifica(f.name.replace(/\.[^.]+$/, "_thumb.jpg"));
+          const nomeThumb = f.name.replace(/\.[^.]+$/, "_thumb.jpg");
+          const thumb = nomiDisponibili.has(nomeThumb)
+            ? FILE_URL + encodeURIComponent(id) + "/" + codifica(nomeThumb)
+            : orig;
           const a = document.createElement("a");
           a.href = orig;
           a.target = "_blank";
@@ -131,11 +134,7 @@
           img.src = thumb;
           img.alt = f.name;
           img.loading = "lazy";
-          img.onerror = function () {
-            if (img.dataset.done) return;
-            img.dataset.done = "1";
-            img.src = orig;
-          };
+          img.decoding = "async";
           a.appendChild(img);
           griglia.appendChild(a);
         }
