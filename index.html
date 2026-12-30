@@ -6,21 +6,27 @@
   <title>Archivio dei Lavoratori di Agile / ex Eutelia</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 28px 16px; font-family: system-ui, sans-serif; background: #f6f5f1; color: #1f2328; }
+    :root { --bg:#f6f5f1; --testo:#1f2328; --carta:#fff; --bordo:#ddd9cf; --aperto:#f0eee8; --tenue:#5b626a; --link:#2c5282; }
+    @media (prefers-color-scheme: dark) {
+      :root { color-scheme: dark; --bg:#191a1c; --testo:#e7e5df; --carta:#222427; --bordo:#3a3d41; --aperto:#2c2e32; --tenue:#a5abb3; --link:#90b8ea; }
+    }
+    body { margin: 0; padding: 28px 16px; font-family: system-ui, sans-serif; background: var(--bg); color: var(--testo); }
     main { max-width: 900px; margin: 0 auto; }
-    details { background: #fff; border: 1px solid #ddd9cf; border-radius: 8px; margin-top: 8px; }
-    summary { padding: 12px 14px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details { background: var(--carta); border: 1px solid var(--bordo); border-radius: 8px; margin-top: 8px; }
+    summary { padding: 12px 14px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     summary::-webkit-details-marker { display: none; }
-    summary::after { content: "▸"; color: #5b626a; transition: transform 0.15s ease; }
-    details[open] > summary { border-bottom: 1px solid #ddd9cf; background: #f0eee8; }
+    summary::after { content: "▸"; color: var(--tenue); transition: transform .15s ease; }
+    details[open] > summary { border-bottom: 1px solid var(--bordo); background: var(--aperto); }
     details[open] > summary::after { transform: rotate(90deg); }
     .pad { padding: 8px 12px 12px; }
-    .stato { margin: 6px 0 10px; font-size: 0.9rem; color: #5b626a; }
+    .stato { margin: 6px 0 10px; font-size: .9rem; color: var(--tenue); }
     .griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-    .griglia a { display: block; aspect-ratio: 4 / 3; border: 1px solid #ddd9cf; border-radius: 6px; overflow: hidden; background: #f0eee8; }
-    .griglia img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .scheda { display: inline-block; font-size: 0.9rem; color: #2c5282; text-decoration: none; }
-    h1 { font-family: Futura, "Century Gothic", "Trebuchet MS", sans-serif; font-size: 4.5rem; margin: 0 0 55px; text-align: center; }
+    figure { margin: 0; }
+    figure a { display: block; aspect-ratio: 4 / 3; border: 1px solid var(--bordo); border-radius: 6px; overflow: hidden; background: var(--aperto); }
+    img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    figcaption { font-size: .8rem; color: var(--tenue); padding: 4px 2px; }
+    .scheda { display: inline-block; font-size: .9rem; color: var(--link); text-decoration: none; }
+    h1 { font-family: Futura, "Century Gothic", "Trebuchet MS", sans-serif; font-size: clamp(2.2rem, 9vw, 4.5rem); margin: 0 0 55px; text-align: center; }
   </style>
 </head>
 <body>
@@ -29,196 +35,500 @@
     <div id="archivio"></div>
   </main>
   <script>
-    const DETAILS_URL = ["https:", "", "archive.org", "details", ""].join("/");
-    const META_URL = ["https:", "", "archive.org", "metadata", ""].join("/");
-    const FILE_URL = ["https:", "", "archive.org", "download", ""].join("/");
-    const IMAGE_EXT = /\.(jpe?g|png|webp|gif)$/i;
-
+    // Identificativi: PREFISSO + sede_anno_iniziative, sede_anno_sede, nazionali_anno
+    const PREFISSO = "archivioagilelav_";
+    // Menù fisso: aggiungi qui sedi e anni
+    const SEDI = ["ivrea", "roma", "torino"];
+    const ANNI = ["2009", "2010", "2011 ..."];
+    // Cartella autore (in minuscolo) -> nome da mostrare
     const AUTORI = {
-      angeloCapretti: "Angelo Capretti",
-      camillaPasini: "Camilla Pasini",
-      cathiaBruno: "Cathia Bruno",
-      massimoMartelli: "Massimo Martelli",
-      maurizioEvangelisti: "Maurizio Evangelisti",
-      paolaUlla: "Paola Ulla",
-      stelvioVerdiani: "Stelvio Verdiani"
+      "angelo-capretti": "Angelo Capretti",
+      "camilla-pasini": "Camilla Pasini",
+      "cathia-bruno": "Cathia Bruno",
+      "massimo-martelli": "Massimo Martelli",
+      "maurizio-evangelisti": "Maurizio Evangelisti",
+      "paola-ulla": "Paola Ulla",
+      "stelvio-verdiani": "Stelvio Verdiani"
     };
+    const SEZIONI = { iniziative: "Iniziative", sede: "Sede" };
+    const ARCHIVE = "https://archive.org/";
 
-    const ARCHIVIO = [
-      {
-        anno: "2009",
-        eventi: [
-          {
-            titolo: "2009-12-24-Torino-Sede",
-            raccolte: [
-              { autore: AUTORI.angeloCapretti, id: "2009-12-24-torino-sede-foto-di-capretti-angelo" },
-              { autore: AUTORI.paolaUlla, id: "2009-12-24-torino-sede-foto-di-paola-ulla" }
-            ]
-          },
-          {
-            titolo: "2005-08-10 Mare",
-            raccolte: [
-              { autore: AUTORI.giuliaRossi, id: "archivio-2005-08-10-mare-giulia-rossi" }
-            ]
-          }
-        ]
-      },
-      {
-        anno: "2010",
-        eventi: [
-          {
-            titolo: "2025-06-14 Compleanno",
-            raccolte: [
-              { autore: AUTORI.giuliaRossi, id: "archivio-2025-06-14-compleanno-giulia-rossi" }
-            ]
-          },
-          {
-            titolo: "2025-08-10 Mare",
-            raccolte: [
-              { autore: AUTORI.giuliaRossi, id: "archivio-2025-08-10-mare-giulia-rossi" },
-              { autore: AUTORI.marcoBianchi, id: "archivio-2025-08-10-mare-marco-bianchi" }
-            ]
-          }
-        ]
-      },
-      {
-        anno: "2011...",
-        eventi: [
-          {
-            titolo: "2011-01-28-Torino-Sciopero generale metalmeccanici",
-            raccolte: [
-              { autore: AUTORI.angeloCapretti, id: "2011-01-28-Torino-Sciopero-generale-metalmeccanici-angelo-capretti" }
-            ]
-          },
-          {
-            titolo: "2025-08-10 Mare",
-            raccolte: [
-              { autore: AUTORI.giuliaRossi, id: "archivio-2025-08-10-mare-giulia-rossi" },
-              { autore: AUTORI.marcoBianchi, id: "archivio-2025-08-10-mare-marco-bianchi" }
-            ]
-          }
-        ]
-      }
-    ];
+    const codifica = nome => nome.split("/").map(encodeURIComponent).join("/");
+    const senzaEst = nome => nome.replace(/\.[^.]+$/, "");
+    const leggibile = nome => nome.split("-").map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
+    const file = (id, nome) => ARCHIVE + "download/" + id + "/" + codifica(nome);
 
-    function codifica(nome) {
-      return nome.split("/").map(encodeURIComponent).join("/");
-    }
-
-    async function carica(id, stato, griglia) {
-      if (griglia.dataset.ok) return;
-      griglia.dataset.ok = "1";
-      stato.textContent = "Caricamento...";
+    async function json(url) {
+      const controllo = new AbortController();
+      const timer = setTimeout(() => controllo.abort(), 30000);
       try {
-        const res = await fetch(META_URL + encodeURIComponent(id));
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const dati = await res.json();
-        const files = Array.isArray(dati.files) ? dati.files : [];
-        const mappaWebp = new Map();
-        for (const f of files) {
-          const n = f.name || "";
-          if (/\.webp$/i.test(n)) {
-            const soloNome = n.split("/").pop().toLowerCase().replace(/_thumb\.webp$/i, ".webp");
-            mappaWebp.set(soloNome, n);
-          }
-        }
-        const imgs = files.filter(function (f) {
-          const n = f.name || "";
-          const low = n.toLowerCase();
-          const inThumbs = low.startsWith("thumbs/") || low.includes("/thumbs/");
-          return IMAGE_EXT.test(n) && !low.endsWith(".webp") && !inThumbs && !low.endsWith("__ia_thumb.jpg") && !low.endsWith("_thumb.jpg") && (!f.source || f.source === "original");
-        });
-        const esempioOrig = imgs.length ? imgs[0].name : "nessuno";
-        const esempioWebp = mappaWebp.size ? Array.from(mappaWebp.values())[0] : "nessuno";
-        stato.textContent = imgs.length ? imgs.length + " immagini" : "Nessuna immagine trovata per " + id;
-        for (const f of imgs) {
-          const orig = FILE_URL + encodeURIComponent(id) + "/" + codifica(f.name);
-          const chiaveWebp = f.name.split("/").pop().replace(/\.[^.]+$/, ".webp").toLowerCase();
-          const nomeThumbReale = mappaWebp.get(chiaveWebp);
-          const thumb = nomeThumbReale
-            ? FILE_URL + encodeURIComponent(id) + "/" + codifica(nomeThumbReale)
-            : orig;
-          const a = document.createElement("a");
-          a.href = orig;
-          a.target = "_blank";
-          a.rel = "noopener";
-          const img = document.createElement("img");
-          img.src = thumb;
-          img.alt = "";
-          img.loading = "lazy";
-          img.decoding = "async";
-          a.appendChild(img);
-          griglia.appendChild(a);
-        }
-      } catch (e) {
-        delete griglia.dataset.ok;
-        stato.textContent = "Errore: " + e.message;
+        const r = await fetch(url, { signal: controllo.signal });
+        if (r.status === 404) return {};
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return await r.json();
+      } finally {
+        clearTimeout(timer);
       }
     }
+    async function testo(id, nome) {
+      try {
+        const r = await fetch(ARCHIVE + "cors/" + id + "/" + codifica(nome));
+        return r.ok ? (await r.text()).replace(/^\uFEFF/, "").trim() : "";
+      } catch { return ""; }
+    }
 
-    function creaRaccolta(titolo, id) {
+    // Crea un nodo della fisarmonica; il contenuto viene caricato alla prima apertura
+    function nodo(titolo, riempi) {
       const d = document.createElement("details");
       const s = document.createElement("summary");
       s.textContent = titolo;
       const pad = document.createElement("div");
       pad.className = "pad";
-      const a = document.createElement("a");
-      a.className = "scheda";
-      a.href = DETAILS_URL + encodeURIComponent(id);
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.textContent = "Apri scheda completa ↗";
-      const stato = document.createElement("p");
-      stato.className = "stato";
-      const griglia = document.createElement("div");
-      griglia.className = "griglia";
-      pad.append(a, stato, griglia);
       d.append(s, pad);
-      d.addEventListener("toggle", function () {
-        if (d.open) carica(id, stato, griglia);
+      let fatto = false;
+      d.addEventListener("toggle", async () => {
+        if (!d.open || fatto) return;
+        fatto = true;
+        const stato = document.createElement("p");
+        stato.className = "stato";
+        stato.textContent = "Caricamento...";
+        pad.replaceChildren(stato);
+        try {
+          await riempi(pad);
+          stato.remove();
+        } catch (e) {
+          fatto = false;
+          stato.textContent = "Caricamento non riuscito (" + e.message + "). Chiudi e riapri per riprovare.";
+        }
       });
       return d;
     }
 
-    const root = document.getElementById("archivio");
-    for (const blocco of ARCHIVIO) {
-      const dAnno = document.createElement("details");
-      const sAnno = document.createElement("summary");
-      sAnno.textContent = blocco.anno;
-      const padAnno = document.createElement("div");
-      padAnno.className = "pad";
-      for (const ev of blocco.eventi) {
-        if (ev.raccolte.length === 1) {
-          const u = ev.raccolte.at(0);
-          padAnno.appendChild(creaRaccolta(ev.titolo + " (aut. " + u.autore + ")", u.id));
-        } else {
-          const dEv = document.createElement("details");
-          const sEv = document.createElement("summary");
-          sEv.textContent = ev.titolo;
-          const padEv = document.createElement("div");
-          padEv.className = "pad";
-          for (const r of ev.raccolte) {
-            padEv.appendChild(creaRaccolta("Foto di " + r.autore, r.id));
-          }
-          dEv.append(sEv, padEv);
-          padAnno.appendChild(dEv);
+    // Internet Archive può conservare anche la cartella esterna con il nome dell'item.
+    // Per raggruppare le foto si usa il percorso relativo. Per scaricare si usa sempre f.name.
+    function indicizza(id, sezione, files) {
+      const date = new Map();
+      const miniature = new Map();
+      const testi = new Map();
+      const prefisso = id + "/";
+      for (const f of files) {
+        if (!f || typeof f.name !== "string") continue;
+        const relativo = f.name.startsWith(prefisso) ? f.name.slice(prefisso.length) : f.name;
+        const parti = relativo.split("/");
+        const [cartella, autore, nome] = parti;
+        if (/\/(titolo\.txt|didascalie\.csv)$/i.test(relativo)) {
+          testi.set(relativo.toLowerCase(), f.name);
+          continue;
         }
+        if (parti.length === 4 && /^thumbs$/i.test(nome) && /\.webp$/i.test(parti[3])) {
+          const chiave = cartella + "/" + autore + "/" + senzaEst(parti[3]);
+          miniature.set(chiave.toLowerCase(), f.name);
+          continue;
+        }
+        // Solo una foto originale crea un anno, una data e un autore nel menu.
+        if (parti.length !== 3 || !cartella || !autore || !/\.(jpe?g|png|webp)$/i.test(nome)) continue;
+        if (f.source === "derivative" || /^thumbs$/i.test(autore)) continue;
+        if (!date.has(cartella)) {
+          date.set(cartella, { id, sezione, cartella, autori: new Map(), miniature, testi });
+        }
+        const autori = date.get(cartella).autori;
+        if (!autori.has(autore)) autori.set(autore, []);
+        autori.get(autore).push({ nome, percorso: f.name, chiave: senzaEst(relativo).toLowerCase() });
       }
-      dAnno.append(sAnno, padAnno);
-      root.appendChild(dAnno);
+      return [...date.values()];
     }
 
-    root.addEventListener("toggle", function (e) {
+    function riempiAnno(pad, date) {
+      for (const d of date.sort((a, b) => a.cartella.localeCompare(b.cartella))) {
+        const [giorno, ...resto] = d.cartella.split("_");
+        const data = giorno.split("-").reverse().join("/");
+        const sezione = SEZIONI[d.sezione] ? " (" + SEZIONI[d.sezione] + ")" : "";
+        const etichetta = nome => data + (nome ? " – " + nome : "") + sezione;
+        const voce = nodo(etichetta(resto.join(" ").replace(/-/g, " ")), padData => {
+          for (const a of [...d.autori.keys()].sort()) {
+            const nome = AUTORI[a.toLowerCase()] || leggibile(a);
+            const titolo = "Foto di " + nome + " (" + d.autori.get(a).length + ")";
+            padData.append(nodo(titolo, p => riempiAutore(p, d, a)));
+          }
+        });
+        pad.append(voce);
+        // I titoli facoltativi non devono rallentare la visualizzazione delle foto.
+        const titolo = d.testi.get((d.cartella + "/titolo.txt").toLowerCase());
+        if (titolo) testo(d.id, titolo).then(t => {
+          if (t) voce.querySelector("summary").textContent = etichetta(t);
+        });
+      }
+    }
+
+    function riempiAutore(pad, d, autore) {
+      const griglia = document.createElement("div");
+      griglia.className = "griglia";
+
+      const nomeAutore = AUTORI[autore.toLowerCase()] || leggibile(autore);
+      const scheda = document.createElement("button");
+      scheda.type = "button";
+      scheda.className = "scheda";
+      scheda.style.cssText = "background:none;border:0;padding:8px 0;cursor:pointer";
+      scheda.textContent = "Apri la galleria di " + nomeAutore;
+      scheda.onclick = () => apriGalleria(0);
+
+      griglia.onclick = e => {
+        const link = e.target.closest("a");
+        if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        apriGalleria([...griglia.querySelectorAll("a")].indexOf(link));
+      };
+
+      // Conserva solo gli originali utili alla navigazione corrente.
+      const originali = new Map();
+      const connessione = navigator.connection;
+      const anticipa = !connessione?.saveData &&
+        !["slow-2g", "2g"].includes(connessione?.effectiveType);
+
+      // Riusa le richieste in corso. Per le foto più lontane rimanda la decodifica
+      // esplicita al momento in cui entrano nel gruppo degli scatti vicini.
+      function prepara(url, priorita) {
+        let voce = originali.get(url);
+        if (!voce) {
+          const img = new Image();
+          img.fetchPriority = priorita;
+          img.decoding = "async";
+          voce = { img, inCorso: true };
+          originali.set(url, voce);
+          voce.scaricata = new Promise(resolve => {
+            const fine = risultato => {
+              img.onload = img.onerror = null;
+              voce.inCorso = false;
+              if (!risultato && originali.get(url) === voce) originali.delete(url);
+              resolve(risultato);
+            };
+            img.onload = () => fine(img);
+            img.onerror = () => fine(null);
+            voce.annulla = () => {
+              fine(null);
+              img.removeAttribute("src");
+            };
+            img.src = url;
+          });
+        } else if (priorita !== "low" && voce.img.fetchPriority !== "high") {
+          voce.img.fetchPriority = priorita;
+        }
+        if (priorita === "low") return voce.scaricata;
+        if (!voce.pronta) {
+          voce.pronta = voce.scaricata.then(async img => {
+            if (!img || originali.get(url) !== voce) return null;
+            try {
+              if (img.decode) await img.decode();
+              if (img.naturalWidth) return img;
+            } catch { /* Il pulsante Riprova consentirà un nuovo tentativo. */ }
+            if (originali.get(url) === voce) originali.delete(url);
+            return null;
+          });
+        }
+        return voce.pronta;
+      }
+
+      function conserva(urlDaTenere) {
+        for (const [url, voce] of originali) {
+          if (urlDaTenere.includes(url)) continue;
+          originali.delete(url);
+          if (voce.inCorso) voce.annulla();
+        }
+      }
+
+      // Anticipa la prima foto mentre si guardano le miniature dell'autore.
+      const pannello = pad.parentElement;
+      function preparaPrima() {
+        const prima = griglia.querySelector("a");
+        if (anticipa && prima && pannello.open) prepara(prima.href, "auto");
+      }
+      pannello.addEventListener("toggle", () => {
+        if (pannello.open) preparaPrima();
+        else conserva([]);
+      });
+
+      function apriGalleria(indice) {
+        const foto = [...griglia.querySelectorAll("a")];
+        const finestra = document.createElement("dialog");
+        finestra.className = "album";
+        finestra.setAttribute("aria-label", "Foto di " + nomeAutore);
+        finestra.innerHTML = `
+          <style>
+            .album[open] {
+              width:96vw; height:94dvh; padding:12px; border:0;
+              border-radius:12px; background:#141414; color:white;
+              display:grid; gap:10px; overflow:hidden;
+              grid-template-rows:auto minmax(0,1fr) auto auto;
+              grid-template-columns:minmax(0,1fr);
+            }
+            .album::backdrop { background:#000d }
+            .album header, .album nav, .album footer {
+              display:flex; align-items:center; gap:8px;
+            }
+            .album header, .album footer { justify-content:space-between }
+            .album button {
+              border:0; border-radius:6px; cursor:pointer;
+              background:#333; color:white; font-size:22px;
+              min-width:40px; height:44px;
+            }
+            .album button:hover { background:#555 }
+            .album header strong { min-width:0; overflow-wrap:anywhere }
+            @media(max-width:540px) {
+              .album header strong { font-size:14px }
+            }
+            .album nav { min-height:0 }
+            .album .schermo {
+              flex:1; min-width:0; height:100%; position:relative;
+              display:grid; place-items:center; text-align:center;
+            }
+            .album .schermo img { position:absolute; inset:0; object-fit:contain }
+            .album .attesa { color:#dedede; font-size:15px; animation:attesa .15s steps(1) }
+            @keyframes attesa { from { opacity:0 } to { opacity:1 } }
+            .album .riprova { font-size:15px; padding:0 12px }
+            .album footer { font-size:14px }
+            .album span { overflow-wrap:anywhere; max-height:12vh; overflow:auto }
+            .album a { color:white; white-space:nowrap }
+            .album .striscia { display:flex; gap:6px; overflow-x:auto; padding:4px }
+            .album .striscia button { flex:0 0 68px; height:50px; padding:0; overflow:hidden }
+            .album .striscia [aria-current] { outline:2px solid white }
+            body:has(.album[open]) { overflow:hidden }
+          </style>
+          <header>
+            <strong aria-live="polite"></strong>
+            <button aria-label="Chiudi" autofocus>×</button>
+          </header>
+          <nav>
+            <button aria-label="Precedente">❮</button>
+            <div class="schermo" aria-live="polite"></div>
+            <button aria-label="Successiva">❯</button>
+          </nav>
+          <footer>
+            <span></span>
+            <a target="_blank" rel="noopener">Apri originale ↗</a>
+          </footer>
+          <div class="striscia"></div>`;
+
+        const schermo = finestra.querySelector(".schermo");
+        let richiesta = 0;
+        const striscia = finestra.querySelector(".striscia");
+        const [chiudi, prima, dopo] = finestra.querySelectorAll("button");
+
+        foto.forEach((link, i) => {
+          const tasto = document.createElement("button");
+          tasto.append(link.querySelector("img").cloneNode());
+          tasto.onclick = () => mostra(i);
+          striscia.append(tasto);
+        });
+
+        // Finestra di precaricamento mobile, limitata all'album aperto.
+        const ridotta = navigator.deviceMemory <= 4 || connessione?.effectiveType === "3g";
+        const raggio = ridotta ? 3 : 5;
+        const anticipo = ridotta ? 5 : 8;
+        let direzione = 0;
+        let coda = [];
+
+        function continuaScaricamento() {
+          if (!finestra.open) return;
+          let liberi = ridotta ? 3 : 4;
+          for (const voce of originali.values()) {
+            if (voce.inCorso) liberi--;
+          }
+          while (liberi > 0 && coda.length) {
+            const url = coda.shift();
+            if (originali.has(url)) continue;
+            liberi--;
+            prepara(url, "low").then(continuaScaricamento);
+          }
+        }
+
+        function caricaGruppo(centro) {
+          const url = scarto => foto[((centro + scarto) % foto.length + foto.length) % foto.length].href;
+          const verso = direzione || 1;
+          const vicine = new Set();
+          const sfondo = new Set();
+          const mantieni = [url(0)];
+          if (anticipa) {
+            for (let passo = 1; passo <= Math.min(anticipo, foto.length - 1); passo++) {
+              const avanti = url(passo * verso);
+              const indietro = url(-passo * verso);
+              mantieni.push(avanti, indietro);
+              if (passo <= 2 || (passo === 3 && !ridotta && !direzione)) {
+                vicine.add(avanti);
+                vicine.add(indietro);
+              } else {
+                if (passo <= (direzione ? anticipo : raggio)) sfondo.add(avanti);
+                if (passo <= (direzione ? 3 : raggio)) sfondo.add(indietro);
+              }
+            }
+          }
+          conserva(mantieni);
+          const corrente = prepara(url(0), "high");
+          // Solo la foto scelta determina quando aggiornare il visualizzatore.
+          for (const u of vicine) prepara(u, "auto").then(continuaScaricamento);
+          coda = [...sfondo].filter(u => !originali.has(u));
+          corrente.then(continuaScaricamento);
+          continuaScaricamento();
+          return corrente;
+        }
+
+        async function mostra(i) {
+          const turno = ++richiesta;
+          const nuovo = (i + foto.length) % foto.length;
+          const passo = (nuovo - indice + foto.length) % foto.length;
+          if (passo !== 0) {
+            direzione = passo === 1 ? 1 : passo === foto.length - 1 ? -1 : 0;
+          }
+          indice = nuovo;
+          const corrente = caricaGruppo(indice);
+          const link = foto[indice];
+          const mini = link.querySelector("img");
+          finestra.querySelector("strong").textContent =
+            "Foto di " + nomeAutore + " · " + (indice + 1) + " / " + foto.length;
+          finestra.querySelector("span").textContent = mini.alt;
+          finestra.querySelector("a").href = link.href;
+          striscia.querySelector("[aria-current]")?.removeAttribute("aria-current");
+          const attiva = striscia.children[indice];
+          attiva.setAttribute("aria-current", "true");
+          attiva.scrollIntoView({ block:"nearest", inline:"center" });
+
+          const attesa = document.createElement("div");
+          attesa.className = "attesa";
+          attesa.textContent = "Caricamento foto…";
+          schermo.replaceChildren(attesa);
+          const grande = await corrente;
+
+          // Una risposta lenta non deve sostituire una foto scelta dopo.
+          if (!finestra.open || turno !== richiesta) return;
+          if (!grande) {
+            const riprova = document.createElement("button");
+            riprova.className = "riprova";
+            riprova.textContent = "Foto non caricata. Riprova";
+            riprova.onclick = () => mostra(indice);
+            schermo.replaceChildren(riprova);
+            return;
+          }
+
+          grande.alt = mini.alt;
+          schermo.replaceChildren(grande);
+        }
+
+        chiudi.onclick = () => finestra.close();
+        prima.onclick = () => mostra(indice - 1);
+        dopo.onclick = () => mostra(indice + 1);
+        finestra.onkeydown = e => {
+          if (e.key === "ArrowLeft") prima.click();
+          else if (e.key === "ArrowRight") dopo.click();
+          else return;
+          e.preventDefault();
+        };
+        finestra.onclose = () => {
+          coda = [];
+          conserva([]);
+          finestra.remove();
+        };
+        document.body.append(finestra);
+        finestra.showModal();
+        mostra(indice);
+      }
+
+      const figure = new Map();
+      const foto = d.autori.get(autore).sort((a, b) => a.nome.localeCompare(b.nome, "it", { numeric: true }));
+      for (const f of foto) {
+        const fig = document.createElement("figure");
+        const a = document.createElement("a");
+        a.href = file(d.id, f.percorso);
+        a.target = "_blank";
+        a.rel = "noopener";
+        const img = document.createElement("img");
+        img.loading = "lazy";
+        img.fetchPriority = "low";
+        img.alt = f.nome;
+        const miniatura = d.miniature.get(f.chiave);
+        // Se la miniatura manca o non si apre, prova l'originale una volta sola.
+        if (miniatura) img.addEventListener("error", () => { img.src = a.href; }, { once: true });
+        img.src = miniatura ? file(d.id, miniatura) : a.href;
+        a.append(img);
+        fig.append(a);
+        griglia.append(fig);
+        figure.set(f.nome.toLowerCase(), { fig, img });
+      }
+      pad.append(scheda, griglia);
+      preparaPrima();
+
+      const csv = d.testi.get((d.cartella + "/" + autore + "/didascalie.csv").toLowerCase());
+      if (!csv) return;
+      testo(d.id, csv).then(contenuto => {
+        for (const riga of contenuto.split(/\r?\n/)) {
+          const i = riga.indexOf(";");
+          if (i <= 0) continue;
+          const nome = riga.slice(0, i).trim().replace(/^"|"$/g, "").toLowerCase();
+          const foto = figure.get(nome);
+          const didascalia = riga.slice(i + 1).trim().replace(/^"|"$/g, "").replace(/""/g, '"');
+          if (!foto || !didascalia) continue;
+          const c = document.createElement("figcaption");
+          c.textContent = didascalia;
+          foto.img.alt = didascalia;
+          foto.fig.append(c);
+        }
+      });
+    }
+
+    async function anniDi(pad, sede) {
+      const sezioni = sede === "nazionali" ? [""] : Object.keys(SEZIONI);
+      const errori = [];
+      // Mantiene l'ordine degli anni anche quando rispondono in tempi diversi.
+      const posti = ANNI.map(() => document.createComment("anno"));
+      pad.append(...posti);
+      let quanti = 0;
+      await Promise.all(ANNI.map(async (anno, i) => {
+        const risultati = await Promise.all(sezioni.map(async sezione => {
+          const id = PREFISSO + sede + "_" + anno.slice(0, 4) + (sezione ? "_" + sezione : "");
+          try {
+            const dati = await json(ARCHIVE + "metadata/" + id);
+            return indicizza(id, sezione, dati.files || []);
+          } catch (e) {
+            errori.push(id);
+            console.warn("Impossibile leggere " + id, e);
+            return [];
+          }
+        }));
+        const date = risultati.flat();
+        if (date.length) {
+          quanti++;
+          posti[i].replaceWith(nodo(anno, p => riempiAnno(p, date)));
+        } else posti[i].remove();
+      }));
+      if (errori.length && !quanti) throw new Error("Internet Archive non ha risposto per tutti gli item");
+      if (errori.length || !quanti) {
+        const p = document.createElement("p");
+        p.className = "stato";
+        p.textContent = errori.length
+          ? "Elenco parziale. Ricarica la pagina per riprovare con gli item non disponibili."
+          : "Ancora nessuna foto.";
+        pad.append(p);
+      }
+    }
+
+    function avvia() {
+      const root = document.getElementById("archivio");
+      root.append(nodo("Manifestazioni nazionali", p => anniDi(p, "nazionali")));
+      for (const s of SEDI) root.append(nodo(leggibile(s), p => anniDi(p, s)));
+    }
+
+    // Un solo nodo aperto per livello
+    document.getElementById("archivio").addEventListener("toggle", e => {
       const el = e.target;
       if (el.tagName !== "DETAILS") return;
       if (!el.open) {
         for (const c of el.querySelectorAll("details[open]")) c.open = false;
         return;
       }
-      for (const other of el.parentElement.children) {
-        if (other !== el && other.tagName === "DETAILS") other.open = false;
+      for (const altro of el.parentElement.children) {
+        if (altro !== el && altro.tagName === "DETAILS") altro.open = false;
       }
     }, true);
+
+    avvia();
   </script>
 </body>
 </html>
