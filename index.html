@@ -144,7 +144,7 @@
         const data = giorno.split("-").reverse().join("/");
         const sezione = SEZIONI[d.sezione] ? " (" + SEZIONI[d.sezione] + ")" : "";
         const etichetta = nome => data + (nome ? " – " + nome : "") + sezione;
-        const voce = nodo(etichetta(resto.join(" ").replace(/-/g, " ")), padData => {
+        const voce = nodo(etichetta(leggibile(resto.join("-"))), padData => {
           for (const a of [...d.autori.keys()].sort()) {
             const nome = AUTORI[a.toLowerCase()] || leggibile(a);
             const titolo = "Foto di " + nome + " (" + d.autori.get(a).length + ")";
@@ -532,4 +532,3 @@
   </script>
 </body>
 </html>
-
